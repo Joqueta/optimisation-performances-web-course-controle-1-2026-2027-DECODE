@@ -75,7 +75,15 @@ psql postgres://postgres:password@localhost/guitareboissieres -f app/var/db.sql
 
 # Step 4 : start the web server
 
-docker compose exec optimization-php php -S 0.0.0.0:8000 -t public/
+#docker compose exec optimization-php php -S 0.0.0.0:8000 -t public/
+
+# Step 4 (J'ai changer un peu donc je mets la bonne version) build for production (Apache is started by the container)
+
+docker compose exec optimization-php composer dump-autoload --optimize
+docker compose exec optimization-php bin/console tailwind:build --minify
+docker compose exec optimization-php bin/console cache:clear
+docker compose exec optimization-php bin/console asset-map:compile
+docker compose exec optimization-php chown -R www-data:www-data var
 ```
 
 Your application should now be live at `http://127.0.0.1:8888/carousel`
@@ -122,7 +130,7 @@ Aucun cache n'est configuré pour la page, les données ou images: tout est reca
 
 ### Tests et mesures
 
-Les mesures sont faites en local (`http://127.0.0.1:8888/carousel`), avant toute correction.
+Les mesures sont faites en local http://127.0.0.1:8888/carouse, avant toute correction.
 
 | Métrique | Outil | Avant |
 |---|---|---|
@@ -152,10 +160,10 @@ Le score de 87/100 est à relativiser : il ne mesure pas directement le poids to
 Les corrections sont classées par gain attendu.
 
 **1. Optimiser les images.**
-Créer pour chaque photo des versions redimensionnées en WebP : une petite pour les miniatures (environ 200 px de large) et une moyenne pour l'image principale (environ 1200 px). Utiliser srcset pour adapter l'image à l'écran, et ajouter loading="lazy" aux images hors écran. Renseigner aussi width, height et alt. Cela réduit fortement le poids transféré et le nombre d'images chargées à l'ouverture.
+Créer pour chaque photo des versions redimensionnées en WebP : une petite pour les miniatures (environ 200 px de large) et une moyenne pour l'image principale (environ 1200 px). Ajouter loading="lazy" aux images hors écran. Renseigner aussi width, height et alt. Cela réduit fortement le poids transféré et le nombre d'images chargées à l'ouverture.
 
 **2. Mettre les fichiers statiques en cache.**
-Compiler les assets avec bin/console asset-map:compile : ils sont alors servis directement par le serveur web, sans passer par Symfony. Comme leur nom contient une empreinte du contenu, on peut leur donner une durée de cache longue avec l'en-tête Cache-Control. Renommer les extensions .JPG en minuscules (fichiers et base de données) pour corriger le type envoyé.
+Compiler les assets avec bin/console asset-map:compile : ils sont alors servis directement par le serveur web, sans passer par Symfony. Comme leur nom contient une empreinte du contenu, on peut leur donner une durée de cache longue avec l'en-tête Cache-Control. La conversion en WebP corrige aussi le type envoyé pour les fichiers .JPG.
 
 **3. Utiliser un environnement de production.**
 Passer en APP_ENV=prod, remplacer php -S par Apache (déjà présent dans le Dockerfile, mais à configurer), activer OPcache et la compression du HTML et du CSS.
@@ -166,3 +174,25 @@ Remplacer les requêtes dans les boucles par une ou deux requêtes avec des join
 **5. Mettre la page en cache.**
 Le catalogue change peu : on peut garder en cache les données ou la page quelques minutes, ce qui évite de les recalculer à chaque visite.
 
+### Conclusion
+
+| Métrique | Avant (ordinateur) | Après |
+|---|---|---|
+| Poids transféré à l'ouverture | 737 Mo | 570 ko (émulation mobile) |
+| Requêtes HTTP à l'ouverture | 125 | 43 (émulation mobile) |
+| Temps de chargement (Load) | 7,12 s | 139 ms (émulation mobile) |
+| Poids des 121 images de la page | 737 Mo | 2,4 Mo (taille des fichiers) |
+| Requêtes SQL | 164 | 1 |
+| Page HTML transférée | 83 ko | 7,4 ko (compression) |
+
+Les mesures « après » à l'ouverture ont été faites en émulation mobile, et celles « avant » sur ordinateur : elles donnent un ordre de grandeur et ne sont pas strictement comparables. Le poids total des images et le nombre de requêtes SQL ne dépendent pas de l'écran.
+
+Le problème principal venait des images. La réduction des requêtes SQL a peu d'effet visible en local, mais évite que leur nombre augmente avec le catalogue.
+
+**Améliorations possibles**
+- Utiliser un CDN pour rapprocher les fichiers des visiteurs.
+- Adapter la page aux mobiles (balise `viewport` et mise en page responsive).
+- Ajouter `srcset` pour servir une image adaptée à chaque écran.
+- Paginer le catalogue ou charger les guitares au fil du défilement.
+- Générer automatiquement les versions réduites à l'ajout d'une photo.
+- Activer HTTPS et HTTP/2.
