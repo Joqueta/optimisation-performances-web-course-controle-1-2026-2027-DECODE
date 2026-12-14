@@ -112,7 +112,7 @@ You will then submit the link of your Pull Request in the Codex app.
 La performance est importante parce qu'elle améliore l'expérience utilisateur: une application fluide affiche vite son contenu, réagit rapidement et reste stable pendant le chargement.
 Elle améliore aussi le référencement (SEO). Un site bien positionné attire plus de trafic et gagne en réputation, ce qui peut générer plus de ventes.
 Enfin, elle réduit la consommation de ressources (CPU, RAM, stockage, bande passante), et donc la consommation d'électricité et les coûts.
-Dans le cas de cette boutique, le mainteneur constate qu'il n'y a presque plus de visiteurs depuis la réécriture du site, ce qui pèse qur le serveurs. Une page /carousel trop lente est une cause probable: une visiteur qui attend trop longtemps quitte le site avant d'avoir vu les guitares.
+Dans le cas de cette boutique, le mainteneur constate qu'il n'y a presque plus de visiteurs depuis la réécriture du site, ce qui pèse sur le serveur. Une page /carousel trop lente est une cause probable: un visiteur qui attend trop longtemps quitte le site avant d'avoir vu les guitares.
 
 ### Hypothèses
 
@@ -133,7 +133,7 @@ Les images .JPG sont servies avec le type text/html au lieu de image/jpeg.
 
 ### Tests et mesures
 
-Les mesures sont faites en local http://127.0.0.1:8888/carouse, avant toute correction.
+Les mesures sont faites en local [test](http://127.0.0.1:8888/carousel), avant toute correction.
 
 | Métrique | Outil | Avant |
 |---|---|---|
@@ -150,6 +150,12 @@ Les mesures sont faites en local http://127.0.0.1:8888/carouse, avant toute corr
 | Nombre de requêtes SQL | Profiler Symfony | 164 (20 à 41 ms) |
 | Temps de génération de la page | Profiler Symfony | 119 à 172 ms |
 | Mémoire utilisée | Profiler Symfony | 6 Mio |
+
+![Réseau avant correction](captures/avant-network.png)
+
+![Scrore Lighthouse avant correction](captures/avant-lighthouse.png)
+
+![Recommandation Lighthouse](captures/avant-recommandations.png)
 
 **Interprétation.**
 Les images sont le problème principal : 737 Mo sont transférés pour une seule page. Même en local, sans limite de débit, le chargement complet prend 7,12 s. Avec une connexion à 10 Mbit/s, ce transfert prendrait théoriquement environ 10 minutes. Sur le graphique réseau, les images arrivent par vagues successives : elles attendent leur tour avant d'être servies.
@@ -179,14 +185,19 @@ Le catalogue change peu : on peut garder en cache les données ou la page quelqu
 
 ### Conclusion
 
-| Métrique | Avant (ordinateur) | Après |
+| Métrique | Avant | Après |
 |---|---|---|
-| Poids transféré à l'ouverture | 737 Mo | 570 ko (émulation mobile) |
-| Requêtes HTTP à l'ouverture | 125 | 43 (émulation mobile) |
-| Temps de chargement (Load) | 7,12 s | 139 ms (émulation mobile) |
+| Poids transféré à l'ouverture | 737 Mo | 362 ko (après les images) |
+| Requêtes HTTP à l'ouverture | 125 | 12 (après les images) |
+| Temps de chargement (Load) | 7,12 s | 273 ms (après les images) |
 | Poids des 121 images de la page | 737 Mo | 2,4 Mo (taille des fichiers) |
 | Requêtes SQL | 164 | 1 |
 | Page HTML transférée | 83 ko | 7,4 ko (compression) |
+
+![Réseau après optimisation des images](captures/apres-images-network.png)
+
+![Une seule requête SQL](captures/apres-doctrine.png)
+
 
 Les mesures « après » à l'ouverture ont été faites en émulation mobile, et celles « avant » sur ordinateur : elles donnent un ordre de grandeur et ne sont pas strictement comparables. Le poids total des images et le nombre de requêtes SQL ne dépendent pas de l'écran.
 
