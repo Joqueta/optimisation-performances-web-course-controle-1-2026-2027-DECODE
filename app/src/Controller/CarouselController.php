@@ -30,8 +30,12 @@ final class CarouselController extends AbstractController
             }
         }
 
-        return $this->render('carousel/index.html.twig', [
+        $response = $this->render('carousel/index.html.twig', [
             'carousel' => $carousel,
         ]);
+        $response->setPublic();
+        $response->setMaxAge(300);
+
+        return $response;
     }
 }
