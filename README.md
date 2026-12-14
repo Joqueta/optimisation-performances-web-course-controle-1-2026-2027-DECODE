@@ -128,6 +128,9 @@ La procédure d'installation lance l'application avec php -S, un serveur de dév
 **Pas de cache et un serveur éloigné**
 Aucun cache n'est configuré pour la page, les données ou images: tout est recalculé ou retéléchargé. De plus, le serveur est au Canada. Si les clients sont en Europe, comme le laisse penser le site en français, chaque requête subit une latence supplémentaire.
 
+**Un type de fichier incorrect**
+Les images .JPG sont servies avec le type text/html au lieu de image/jpeg.
+
 ### Tests et mesures
 
 Les mesures sont faites en local http://127.0.0.1:8888/carouse, avant toute correction.
@@ -191,8 +194,8 @@ Le problème principal venait des images. La réduction des requêtes SQL a peu 
 
 **Améliorations possibles**
 - Utiliser un CDN pour rapprocher les fichiers des visiteurs.
-- Adapter la page aux mobiles (balise `viewport` et mise en page responsive).
-- Ajouter `srcset` pour servir une image adaptée à chaque écran.
+- Adapter la page aux mobiles (balise viewport et mise en page responsive).
+- Ajouter srcset pour servir une image adaptée à chaque écran.
 - Paginer le catalogue ou charger les guitares au fil du défilement.
 - Générer automatiquement les versions réduites à l'ajout d'une photo.
 - Activer HTTPS et HTTP/2.
